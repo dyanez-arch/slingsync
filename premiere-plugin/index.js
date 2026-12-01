@@ -35,12 +35,20 @@ function setBusy(b) {
   // the waiting game: a quiet link while something runs (game.js)
   document.getElementById("gameLink").hidden = !b || !document.getElementById("game").hidden;
 }
-document.getElementById("gameLink").addEventListener("click", (ev) => {
-  ev.preventDefault();
+function openGame() {
   const box = document.getElementById("game");
+  if (!box.hidden) return;
   document.getElementById("gameLink").hidden = true;
   box.hidden = false;
   RippleSync.open(box, { onClose: () => { box.hidden = true; box.innerHTML = ""; document.getElementById("gameLink").hidden = !busy; } });
+}
+document.getElementById("gameLink").addEventListener("click", (ev) => { ev.preventDefault(); openGame(); });
+// About → Play Ripple Sync: the game any time, not only while a sync runs
+document.getElementById("aboutGame").addEventListener("click", (ev) => {
+  ev.preventDefault();
+  document.getElementById("about").hidden = true;
+  openGame();
+  try { document.getElementById("game").scrollIntoView(); } catch (e) { /* not supported */ }
 });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

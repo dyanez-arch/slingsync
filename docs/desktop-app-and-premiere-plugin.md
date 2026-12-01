@@ -21,6 +21,18 @@ SlingSync comes in two forms. They do the same job (line up cameras and recorder
 - The sync engine (silence detection, fingerprints, matching, placement, XML, report, audio files) has been **rewritten in JavaScript** ([`premiere-plugin/engine/`](../premiere-plugin/engine)). It's checked against the Python engine on the same real shoots: the XML files come out byte-for-byte identical.
 - File reading uses **the same FFmpeg version as the app (7.1.1)**, audio parts only, compiled to WebAssembly ([`premiere-plugin/wasm/`](../premiere-plugin/wasm/README.md)). The plug-in opens the same formats as the app and reads the same timecode and dates.
 
+
+## The engine in a web browser
+
+The plug-in's JavaScript engine has no Premiere code in it: all file access goes through a small `platform` object (see the top of [`premiere-plugin/engine/run.js`](../premiere-plugin/engine/run.js)). Besides Premiere and Node (the tests), it also runs **in a web browser**, inside a Web Worker, with a platform built on the browser's File System Access API (Chrome and Edge: the editor picks the shoot folder, and the browser reads it in place, nothing is uploaded).
+
+Project Slingshot's media manager (Sling) uses it this way for its **Sync** button: same engine files, same WebAssembly decoder, same XML. Checked on test shoots: byte-identical XML to the plug-in engine in Node, and the same result in Chrome. Two browser differences:
+
+- The browser doesn't know where the folder is on disk, so the editor pastes the folder's path once (Finder: right-click, hold Option, *Copy as Pathname*); the XML needs real paths for Premiere.
+- The browser gives no file creation date. It only matters for clips with no date in the file itself (no recorder clock, timecode or container date); those fall back to "modified time minus duration".
+
+Sling also offers *Ripple Sync* (`premiere-plugin/game.js`) and links to the desktop app download.
+
 ## How they relate
 
 - **One engine design, two implementations.** The Python engine in `slingsync/engine.py` is the reference. The JavaScript engine in the plug-in is a port of it. When the sync logic changes, both are updated, and the plug-in is re-checked against the app.
