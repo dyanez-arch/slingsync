@@ -16,6 +16,7 @@
 #include <libavutil/opt.h>
 #include <libavutil/channel_layout.h>
 #include <libswresample/swresample.h>
+#include "libavformat/avio_internal.h"   // FFmpeg source tree (build script adds it): short skips, below
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -46,6 +47,7 @@ static char *info;
 
 static int io_read(void *op, uint8_t *b, int n) {
   if (h_pos >= h_size) return AVERROR_EOF;
+  if (n > IOBUF) n = IOBUF;
   if (h_pos + n > h_size) n = (int)(h_size - h_pos);
   int got = js_read(h_handle, b, n, (double)h_pos);
   if (got <= 0) return AVERROR_EOF;
@@ -87,6 +89,11 @@ EMSCRIPTEN_KEEPALIVE int ss_open(int handle, double size) {
   fmt->pb = io;
   int r = avformat_open_input(&fmt, NULL, NULL, NULL);
   if (r < 0) { fmt = NULL; ss_close(); return r; }
+  // Custom input counts as a network stream, so for interleaved MOV/MP4 FFmpeg grows the buffer (up to
+  // 16 MB) and reads through the picture instead of skipping it: a 2 GB camera clip was read in full to
+  // get its sound. Put back the short skips it uses for local files and read in small pieces; the reader
+  // (drive_platform.js, the plug-in's file access) decides how to fetch what is asked for.
+  ffiocontext(fmt->pb)->short_seek_threshold = 32768;   // and io_read never asks for more than IOBUF
   r = avformat_find_stream_info(fmt, NULL);
   if (r < 0) { ss_close(); return r; }
   for (unsigned i = 0; i < fmt->nb_streams && ns < MAXS; i++) {

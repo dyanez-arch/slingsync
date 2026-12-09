@@ -11,6 +11,8 @@ The plug-in reads media with **FFmpeg 7.1.1**, the same version the desktop app 
 
 File bytes come from the plug-in's own file access (`js_read`), so only the parts of a file that are needed are read, even for very large camera files. UXP file reads are asynchronous, so the module is built with Emscripten's Asyncify.
 
+File reads are set up the way FFmpeg reads local files (short skips, 256 KB at a time). Without that, custom input counts as a network stream and interleaved MOV/MP4 files are read in full, picture included (fixed 2026-12-09). The C layer sets this through one FFmpeg internal header, so the build compiles against the FFmpeg source tree as well as the installed headers.
+
 **Rebuild:** `brew install emscripten`, then `bash scripts/build_plugin_wasm.sh`. It downloads the FFmpeg source to `~/Library/Caches/slingsync-wasm` the first time.
 
 **Status:** builds, and decodes identically to the desktop app (tested in Node, not yet inside Premiere). `premiere-plugin/engine/media.js` is the JavaScript side.

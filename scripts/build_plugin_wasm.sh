@@ -40,7 +40,7 @@ if [ ! -f "$PREFIX/lib/libavformat.a" ]; then
   cd ..
 fi
 
-emcc -O3 "$OUT/ssdec.c" -I"$PREFIX/include" \
+emcc -O3 "$OUT/ssdec.c" -I"$PREFIX/include" -I"$WORK/ffmpeg-$FFV" \
   "$PREFIX/lib/libavformat.a" "$PREFIX/lib/libavcodec.a" \
   "$PREFIX/lib/libswresample.a" "$PREFIX/lib/libavutil.a" \
   -sASYNCIFY -sASYNCIFY_IMPORTS='["js_read"]' \
