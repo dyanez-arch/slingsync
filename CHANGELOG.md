@@ -11,7 +11,17 @@ What was tested with each build is in the [testing log](docs/testing.md).
 - **Proxies in their own folder are skipped when the originals are in the shoot.** A layout like `HiRes/Cam A`, `HiRes/Cam C` with `CAM A - Proxies`, `Cam C - Proxies` (files `…_proxy.mp4`) listed the proxy folders as two extra cameras and synced originals and proxies together: proxies were only skipped when they sat in the same folder as their originals. Now a proxy is skipped when its original is anywhere in the shoot folder, and a proxy folder with nothing left disappears from the list. Same in the Premiere Pro plug-in (0.19.3: folder sync, Sync Selected Bin, Sync Timeline). Tested: the device list of a real shoot with this layout (file names only) now shows Audio, HiRes - Cam A, HiRes - Cam C; on a test shoot with the same layout, the app and plug-in engines give identical XML, no proxies in it, and the same positions as the plain layout; the automatic checks and plug-in simulations still pass.
 - **Leave folders out of a sync**: every device in the list has a tick box; untick a folder (a proxies folder next to the originals, exports, anything you don't want on the timeline) and it isn't read or synced. The status line says how many are left out; with none ticked, Sync is off. Command line: `--exclude NAME`. Tested on a test shoot with a separate `Proxies` folder: with it unticked (in the app, run hidden, and on the command line) the XML is identical to a sync of the same shoot without that folder.
 
-### Premiere Pro plug-in 0.15.0 – 0.19.4
+### Premiere Pro plug-in 0.15.0 – 0.20.0
+- 0.20.0: **Ripple Sync gets points, a logo and level-up / game-over cards.**
+  - Every sync scores 10 points per clip, times the combo chain. The score is shown next to the moves.
+  - A "+30" floats up from the clips that synced, bigger and yellow for combos ("+60 ×2").
+  - Clearing a level shows a *Level N synced!* card with the next goal and a *Level N+1 →* button. Running out of moves shows *Out of sync* with *Play again*.
+  - Both cards show the best score on this computer ("New best on this computer!" when beaten).
+  - The SlingSync logo sits next to the title.
+  - Everything moves with timers (left/top/opacity), not CSS animations or transforms, which UXP may not draw. The layer that holds the points is zero-size, so it never blocks clicks on the clips.
+  - Sounds and the shared scoreboard are only in Sling's web version: UXP has no Web Audio, and the plug-in has no Sling sign-in.
+  - `game.js` is the same file as Sling's (`public/slingsync/game.js`). New options: `logo`, `banners`, `hideTitle`, `onEvent(type, data)`. `open()` returns `{ newGame, next, score }`.
+  - Tested in headless Chrome with the plug-in's own styles: 12 moves played automatically, level 1 cleared (980 points), the card appeared, and its button started level 2. Floating points checked on a screenshot. Not yet tested inside Premiere.
 - 0.19.4: **About** has a direct *Download the desktop app* link (latest release) and a *Play Ripple Sync* link, so the waiting game can be played any time, not only while a sync runs. Not yet tested inside Premiere.
 - 0.19.3: proxies in their own folder or bin are skipped when the originals are in the shoot (see Desktop app above).
 - 0.19.2: Ripple Sync: the clip **follows the pointer** while you drag and the neighbour slides the other way; let go past a third of the way to swap, earlier to slide back. Swaps (dragged or clicked) slide into place, and a swap that matches nothing slides over and back. Tested in Chrome with simulated mouse events; not yet inside Premiere.

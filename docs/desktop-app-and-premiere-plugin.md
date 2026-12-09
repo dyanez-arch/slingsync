@@ -31,7 +31,18 @@ Project Slingshot's media manager (Sling) uses it this way for its **Sync** butt
 - The browser doesn't know where the folder is on disk, so the editor pastes the folder's path once (Finder: right-click, hold Option, *Copy as Pathname*); the XML needs real paths for Premiere.
 - The browser gives no file creation date. It only matters for clips with no date in the file itself (no recorder clock, timecode or container date); those fall back to "modified time minus duration".
 
-Sling also offers *Ripple Sync* (`premiere-plugin/game.js`) and links to the desktop app download.
+Sling also offers *Ripple Sync* (`premiere-plugin/game.js`, the same file in both) and links to the desktop app download.
+
+**Ripple Sync differences.** Both have points, floating "+30" scores, the logo, and level-up / game-over screens (plug-in 0.20.0). Sling's web version also has:
+- sounds and a mute button,
+- glow, pop and spark effects (CSS animations),
+- a scoreboard shared by everyone at Project Slingshot.
+
+The plug-in has none of these: UXP has no Web Audio, may not draw CSS animations, and has no Sling sign-in. It shows the best score on that computer instead.
+
+Since 2026-12-08 Sling also syncs **straight from Google Drive**. The engine reads the files with byte ranges through a Drive platform (`drive_platform.js` in Sling), and the editor picks the clips and names each camera and mic. When a clip has a proxy, Sling reads the proxy but writes the full-res file name into the XML. This uses two engine options in Sling's copy of `run.js`:
+- `devices` given by the caller (already in the plug-in, for Premiere bins),
+- `xmlFiles`: the file read → the file named in the XML (Sling only for now).
 
 ## How they relate
 

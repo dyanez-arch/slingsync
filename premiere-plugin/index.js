@@ -40,7 +40,7 @@ function openGame() {
   if (!box.hidden) return;
   document.getElementById("gameLink").hidden = true;
   box.hidden = false;
-  RippleSync.open(box, { onClose: () => { box.hidden = true; box.innerHTML = ""; document.getElementById("gameLink").hidden = !busy; } });
+  RippleSync.open(box, { logo: "icons/logo.png", banners: true, onClose: () => { box.hidden = true; box.innerHTML = ""; document.getElementById("gameLink").hidden = !busy; } });
 }
 document.getElementById("gameLink").addEventListener("click", (ev) => { ev.preventDefault(); openGame(); });
 // About → Play Ripple Sync: the game any time, not only while a sync runs

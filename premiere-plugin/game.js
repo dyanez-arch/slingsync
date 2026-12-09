@@ -98,9 +98,21 @@
   // level 1: 50 clips in 12 moves (a careful player wins about 3 times in 4), then 10 more per level
   const levelGoal = (n) => ({ goal: 40 + 10 * n, moves: 12 });
 
+  // points for one move: 10 per clip, times the combo chain
+  const movePoints = (res) => res.synced * 10 * res.combos;
+
   // ---- the panel view ----
+  // opts: onClose, onWin(level),
+  //   logo: image URL shown before the title    hideTitle: no title (the page has one)
+  //   banners: built-in level-up / game-over cards with the best score on this computer (plug-in;
+  //            the web app draws its own)
+  //   onEvent(type, data): select | swap | miss | sync {synced, combos, step} / {synced, combos, points, score}
+  //                        | levelup {level, score, spare} | gameover {level, score} | newgame {level, score}
+  // Floating "+30" points are moved with timers (left/top/opacity), so they draw in UXP too.
   function open(box, opts) {
     opts = opts || {};
+    const emit = (type, data) => { if (opts.onEvent) try { opts.onEvent(type, data || {}); } catch (e) { /* the game goes on */ } };
+    let score = 0;
     const rnd = makeRng(Date.now());
     let level = 1, b = newBoard(rnd), sel = null, synced = 0, moves = levelGoal(1).moves, locked = false, over = false;
     box.innerHTML = "";
@@ -108,14 +120,24 @@
     const head = el("div", "rs-head");
     const title = el("div", "rs-title", "Ripple Sync");
     const stats = el("div", "rs-stats");
-    head.appendChild(title); head.appendChild(stats);
+    if (opts.logo) {
+      const img = el("img", "rs-logo"); img.src = opts.logo; img.width = 18; img.height = 18; img.alt = "";
+      title.insertBefore(img, title.firstChild);
+    }
+    if (!opts.hideTitle) head.appendChild(title);
+    head.appendChild(stats);
     const tl = el("div", "rs-timeline");
     const msg = el("div", "rs-msg", "Swap two neighbouring clips. Line up 3 with the same sound, along a track or across tracks, and they sync.");
     const foot = el("div", "rs-foot");
     const again = el("a", "small", "New game"); again.href = "#";
     const back = el("a", "small", "Back to SlingSync"); back.href = "#";
     foot.appendChild(again); foot.appendChild(back);
-    box.appendChild(head); box.appendChild(tl); box.appendChild(msg); box.appendChild(foot);
+    const stage = el("div", "rs-stage"), fxLayer = el("div", "rs-fx");    // fx: floating points, above the clips
+    // a zero-size layer at the timeline's corner: the points overflow it, and it never covers the clips (no clicks lost)
+    fxLayer.style.position = "absolute"; fxLayer.style.left = "0px"; fxLayer.style.top = "0px";
+    fxLayer.style.width = "0px"; fxLayer.style.height = "0px"; fxLayer.style.overflow = "visible";
+    stage.appendChild(tl); stage.appendChild(fxLayer);
+    box.appendChild(head); box.appendChild(stage); box.appendChild(msg); box.appendChild(foot);
 
     function cellView(k, r, c, flash) {
       const cell = el("div", "rs-clip" + (flash ? " rs-flash" : "") + (sel && sel[0] === r && sel[1] === c ? " rs-sel" : ""));
@@ -130,7 +152,7 @@
     }
     function draw(board, flash) {
       const g = levelGoal(level);
-      stats.textContent = `Level ${level} · synced ${Math.min(synced, g.goal)}/${g.goal} · ${moves} moves`;
+      stats.textContent = `Level ${level} · synced ${Math.min(synced, g.goal)}/${g.goal} · ${moves} moves` + ` · ${score} pts`;
       tl.innerHTML = "";
       cells = []; grid = null;
       for (let r = 0; r < board.length; r++) {
@@ -207,17 +229,19 @@
     for (const t of ["pointerup", "mouseup", "mouseleave", "pointerleave"]) tl.addEventListener(t, up);
     async function onClick(r, c) {
       if (locked || over) return;
-      if (!sel) { sel = [r, c]; draw(b); return; }
+      if (!sel) { sel = [r, c]; emit("select"); draw(b); return; }
       if (sel[0] === r && sel[1] === c) { sel = null; draw(b); return; }
-      if (!neighbours(sel, [r, c])) { sel = [r, c]; draw(b); return; }
+      if (!neighbours(sel, [r, c])) { sel = [r, c]; emit("select"); draw(b); return; }
       const a = sel; sel = null;
       draw(b);                                  // clear the highlight before the clips move
       await doMove(a, [r, c]);
     }
     async function doMove(a, z, f0 = 0) {       // f0: how far a drag already moved the clips (0..1)
       locked = true;
+      emit("swap");
       if (!wouldMatch(a, z)) {                  // slide over, then back: they don't match
         await slide(a, z, f0, 1, Math.round(150 * (1 - f0)) + 30);
+        emit("miss");
         await slide(a, z, 1, 0, 180);
         msg.textContent = "Out of sync: those don't line up 3 of a kind.";
         locked = false; draw(b); return;
@@ -225,8 +249,18 @@
       await slide(a, z, f0, 1, Math.round(150 * (1 - f0)) + 30);
       const res = play(b, a, z, rnd);
       moves--;
-      for (const st of res.steps) { draw(st.before, st.hit); await wait(260); }
+      let chain = 0;
+      for (const st of res.steps) {
+        chain++;
+        draw(st.before, st.hit);
+        emit("sync", { synced: st.hit.size, combos: chain, step: true });
+        floatText(`+${st.hit.size * 10 * chain}` + (chain > 1 ? ` ×${chain}` : ""), st.hit, chain);
+        await wait(320);
+      }
       synced += res.synced;
+      const pts = movePoints(res);
+      score += pts;
+      emit("sync", { synced: res.synced, combos: res.combos, points: pts, score });
       msg.textContent = res.combos > 1 ? `Ripple combo ×${res.combos}! ${res.synced} clips synced.` : `${res.synced} clips synced.`;
       if (res.shuffled) msg.textContent += " No moves left, so the timeline was reshuffled.";
       draw(b);
@@ -236,17 +270,51 @@
         over = true;
         msg.textContent = `Level ${level} locked! ${synced} clips synced with ${moves} moves to spare.`;
         if (opts.onWin) opts.onWin(level);
+        emit("levelup", { level, score, spare: moves });
+        if (opts.banners) card(`Level ${level} synced!`, `Next level: ${levelGoal(level + 1).goal} clips in ${levelGoal(level + 1).moves} moves.`, `Level ${level + 1} →`, () => next.click());
         const next = el("a", "small", ` Next level →`); next.href = "#";
         next.addEventListener("click", (ev) => { ev.preventDefault(); level++; synced = 0; moves = levelGoal(level).moves; over = false; b = newBoard(rnd); msg.textContent = `Level ${level}: sync ${levelGoal(level).goal} clips in ${moves} moves.`; draw(b); });
         msg.appendChild(next);
       } else if (moves <= 0) {
         over = true;
         msg.textContent = `Out of moves: ${synced}/${g.goal} synced. Click New game to try again.`;
+        emit("gameover", { level, score });
+        if (opts.banners) card("Out of sync", `Game over on level ${level}.`, "Play again", () => again.click());
       }
     }
-    again.addEventListener("click", (ev) => { ev.preventDefault(); level = 1; synced = 0; moves = levelGoal(1).moves; over = false; sel = null; b = newBoard(rnd); msg.textContent = "New timeline. Line up 3 clips with the same sound."; draw(b); });
+    again.addEventListener("click", (ev) => { ev.preventDefault(); if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl); cardEl = null; emit("newgame", { level, score }); score = 0; level = 1; synced = 0; moves = levelGoal(1).moves; over = false; sel = null; b = newBoard(rnd); msg.textContent = "New timeline. Line up 3 clips with the same sound."; draw(b); });
     back.addEventListener("click", (ev) => { ev.preventDefault(); if (opts.onClose) opts.onClose(); });
+    // floating "+30" over the clips that just synced: rises and fades, moved by timers
+    function floatText(text, hit, chain) {
+      let rs = 0, cs = 0, n = 0;
+      for (const k of hit) { const [r, c] = k.split(",").map(Number); rs += r; cs += c; n++; }
+      const f = el("div", "rs-float" + (chain > 1 ? " rs-float-combo" : ""), text);
+      fxLayer.appendChild(f);
+      const W = tl.offsetWidth || 300, H = tl.offsetHeight || 200;
+      const x = (cs / n + 0.5) / b[0].length * W - (f.offsetWidth || 30) / 2;
+      const y0 = (rs / n + 0.5) / b.length * H - (f.offsetHeight || 20) / 2;
+      f.style.left = Math.round(x) + "px";
+      tween(1000, (k) => { f.style.top = Math.round(y0 - 46 * k) + "px"; f.style.opacity = String(k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4); })
+        .then(() => { if (f.parentNode) f.parentNode.removeChild(f); });
+    }
+    // level-up / game-over card over the timeline (opts.banners), with the best score on this computer
+    let cardEl = null;
+    function card(head, line, button, action) {
+      if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl);
+      let best = 0;
+      try { best = +(localStorage.getItem("rippleSyncBest") || 0); if (score > best) localStorage.setItem("rippleSyncBest", String(score)); } catch (e) { /* no storage */ }
+      cardEl = el("div", "rs-card");
+      cardEl.appendChild(el("div", "rs-card-title", head));
+      cardEl.appendChild(el("div", "rs-card-score", `${score} pts`));
+      cardEl.appendChild(el("div", "rs-card-line", score > best ? (best ? "New best on this computer!" : line) : `${line} Best: ${best} pts.`));
+      const go = el("a", "rs-card-go", button); go.href = "#";
+      go.addEventListener("click", (ev) => { ev.preventDefault(); if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl); cardEl = null; action(); });
+      cardEl.appendChild(go);
+      stage.appendChild(cardEl);
+    }
     draw(b);
+    // the page can restart (game over screen) without the inline link
+    return { newGame: () => again.click(), next: () => { const n = msg.querySelector("a"); if (n) n.click(); }, score: () => score };
   }
 
   const api = { KINDS, ROWS, COLS, makeRng, findMatches, swap, ripple, hasMove, newBoard, play, levelGoal, open };

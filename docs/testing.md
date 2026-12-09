@@ -2,6 +2,21 @@
 
 What has actually been run, on what, and what hasn't been tested yet. Newest first. Each entry names the SlingSync version or build it was run with (see the [changelog](../CHANGELOG.md)).
 
+## 2026-12-08: Ripple Sync 0.20.0 (plug-in game.js), headless Chrome
+
+**Build:** plug-in 0.20.0 (not packaged).
+
+- The plug-in's `index.html` styles with `game.js` and `logo: "icons/logo.png", banners: true`, in headless Chrome at panel width.
+  - A script found a matching swap from the clip colours and clicked it, 12 times: level 1 cleared with 980 points.
+  - The *Level 1 synced!* card appeared with the next goal. Its button started level 2 (60 clips, 12 moves) and removed the card.
+  - "+30" checked on a screenshot, floating above the synced clips.
+- Found and fixed during the test: the points layer covered the clips and swallowed every click in the plug-in's styles (the web app's CSS had `pointer-events: none`). It's now a zero-size layer.
+- The same `game.js` in Sling's web version: a two-step combo glowed and showed "+60 ×2"; the level-up, game-over and scoreboard screens were checked.
+- **Not yet:** inside Premiere (UXP). Things to check there:
+  - absolute positioning,
+  - `localStorage`,
+  - the logo `<img>`.
+
 ## 2026-11-17: Installed app (test DMG from GitHub Actions) + Kishorn shoot, 111 clips: ✅ verified in Premiere
 
 **Build:** 1.1.0b1 (Actions run 44207696385, shown as "1.0.0" in the app).

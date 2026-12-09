@@ -60,6 +60,19 @@
     .rs-flash { opacity: 0.3; border-color: #ffffff; }
     .rs-msg { margin-top: 6px; min-height: 28px; font-size: 11px; color: #c8c8c8; }
     .rs-foot { display: flex; justify-content: space-between; }
+    /* 0.20.0: points float up, level-up / game-over cards (moved by timers: no CSS animations in UXP) */
+    .rs-title { display: flex; align-items: center; }
+    .rs-logo { margin-right: 6px; border-radius: 4px; }
+    .rs-stage { position: relative; }
+    .rs-float { position: absolute; font-weight: bold; font-size: 15px; color: #ffffff; }
+    .rs-float-combo { font-size: 19px; color: #ffd832; }
+    .rs-flash { opacity: 0.45; border-color: #ffffff; background-color: #ffffff; }
+    .rs-card { position: absolute; left: 12%; right: 12%; top: 22%; padding: 12px; border-radius: 8px; text-align: center;
+               background: #1b1b1b; border: 2px solid #ffd832; }
+    .rs-card-title { font-size: 17px; font-weight: bold; color: #ffd832; }
+    .rs-card-score { font-size: 15px; margin: 4px 0; color: #ffffff; }
+    .rs-card-line { font-size: 11px; color: #9a9a9a; }
+    .rs-card-go { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 4px; background: #ffd832; color: #000000; text-decoration: none; font-weight: bold; }
     hr { border: none; border-top: 1px solid rgba(255,255,255,0.12); margin: 14px 0 6px; }
   </style>
 </head>
