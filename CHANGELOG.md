@@ -12,6 +12,7 @@ What was tested with each build is in the [testing log](docs/testing.md).
 - **Leave folders out of a sync**: every device in the list has a tick box; untick a folder (a proxies folder next to the originals, exports, anything you don't want on the timeline) and it isn't read or synced. The status line says how many are left out; with none ticked, Sync is off. Command line: `--exclude NAME`. Tested on a test shoot with a separate `Proxies` folder: with it unticked (in the app, run hidden, and on the command line) the XML is identical to a sync of the same shoot without that folder.
 
 ### Premiere Pro plug-in 0.15.0 – 0.20.0
+- 0.20.0 (same version, not yet packaged): `game.js` sync events also say which colours synced (`kinds`). Sling's web version uses this to give each colour its own instrument and note, so combos build chords. No change in how the plug-in plays.
 - 0.20.0: **Ripple Sync gets points, a logo and level-up / game-over cards.**
   - Every sync scores 10 points per clip, times the combo chain. The score is shown next to the moves.
   - A "+30" floats up from the clips that synced, bigger and yellow for combos ("+60 ×2").

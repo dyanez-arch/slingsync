@@ -106,7 +106,7 @@
   //   logo: image URL shown before the title    hideTitle: no title (the page has one)
   //   banners: built-in level-up / game-over cards with the best score on this computer (plug-in;
   //            the web app draws its own)
-  //   onEvent(type, data): select | swap | miss | sync {synced, combos, step} / {synced, combos, points, score}
+  //   onEvent(type, data): select | swap | miss | sync {synced, combos, step, kinds: {kind: clips}} / {synced, combos, points, score, kinds: [kind]}
   //                        | levelup {level, score, spare} | gameover {level, score} | newgame {level, score}
   // Floating "+30" points are moved with timers (left/top/opacity), so they draw in UXP too.
   function open(box, opts) {
@@ -250,17 +250,21 @@
       const res = play(b, a, z, rnd);
       moves--;
       let chain = 0;
+      const allKinds = new Set();
       for (const st of res.steps) {
         chain++;
         draw(st.before, st.hit);
-        emit("sync", { synced: st.hit.size, combos: chain, step: true });
+        // which sounds synced (KINDS indexes), each with how many clips: the web app plays them as notes
+        const kinds = {};
+        for (const k of st.hit) { const [r, c] = k.split(",").map(Number); const kind = st.before[r][c]; kinds[kind] = (kinds[kind] || 0) + 1; allKinds.add(kind); }
+        emit("sync", { synced: st.hit.size, combos: chain, step: true, kinds });
         floatText(`+${st.hit.size * 10 * chain}` + (chain > 1 ? ` ×${chain}` : ""), st.hit, chain);
         await wait(320);
       }
       synced += res.synced;
       const pts = movePoints(res);
       score += pts;
-      emit("sync", { synced: res.synced, combos: res.combos, points: pts, score });
+      emit("sync", { synced: res.synced, combos: res.combos, points: pts, score, kinds: [...allKinds] });
       msg.textContent = res.combos > 1 ? `Ripple combo ×${res.combos}! ${res.synced} clips synced.` : `${res.synced} clips synced.`;
       if (res.shuffled) msg.textContent += " No moves left, so the timeline was reshuffled.";
       draw(b);
